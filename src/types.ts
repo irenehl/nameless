@@ -1,13 +1,13 @@
 export type ThemeSetting = 'system' | 'light' | 'dark';
 export type ThemeKey = 'light' | 'dark';
+export type PaletteKey = 'pastel' | 'colorBlindSafe' | 'ocean' | 'forest' | 'sunset' | 'calm';
 
 export type ActivityKey = 'breathing' | 'grounding' | 'fidget' | 'log';
 export type TabKey = 'home' | 'history' | 'settings';
 
 export type Settings = {
   theme: ThemeSetting;
-  pastel: boolean;
-  colorBlindSafe: boolean;
+  palette: PaletteKey;
   mute: boolean;
   haptics: boolean;
   sound: boolean;

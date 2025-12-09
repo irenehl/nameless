@@ -1,5 +1,6 @@
 import * as React from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import LottieView from 'lottie-react-native';
 import { ThemeColors } from '../../../types';
 import { pulse } from '../../../services/haptics';
 
@@ -10,107 +11,124 @@ type Props = {
   hapticsEnabled: boolean;
 };
 
-const INHALE_MS = 3000;
-const EXHALE_MS = 3000;
+const INHALE_SEC = 4;
+const EXHALE_SEC = 6;
+// Lottie animation details
+const ANIM_FPS = 30;
+const INHALE_FRAMES = 79;
+const EXHALE_FRAMES = 150 - 79; // 71 frames
 
 export function BreathingInterlude({ colors, palette, reduceMotion, hapticsEnabled }: Props) {
-  const [phase, setPhase] = React.useState<'Breathe In' | 'Breathe Out'>('Breathe In');
-  const circle = React.useRef(new Animated.Value(1)).current;
-  const secondary = React.useRef(new Animated.Value(0)).current;
+  const [countdown, setCountdown] = React.useState(INHALE_SEC);
+  const lottieRef = React.useRef<LottieView>(null);
+  const [speed, setSpeed] = React.useState(1);
 
-  const accent = React.useMemo(() => palette[0] ?? colors.text, [palette, colors.text]);
+  // Calculate speeds to match desired duration
+  // Duration = Frames / (FPS * Speed)  =>  Speed = Frames / (FPS * Duration)
+  const inhaleSpeed = INHALE_FRAMES / (ANIM_FPS * INHALE_SEC);
+  const exhaleSpeed = EXHALE_FRAMES / (ANIM_FPS * EXHALE_SEC);
+
+  const accent = palette[0] ?? colors.accent;
 
   React.useEffect(() => {
     let active = true;
-    const run = async () => {
-      while (active) {
-        setPhase('Breathe In');
-        pulse(hapticsEnabled);
-        if (!reduceMotion) {
-          Animated.parallel([
-            Animated.timing(circle, {
-              toValue: 1.08,
-              duration: INHALE_MS,
-              easing: Easing.inOut(Easing.ease),
-              useNativeDriver: true,
-            }),
-            Animated.timing(secondary, {
-              toValue: 1,
-              duration: INHALE_MS,
-              easing: Easing.out(Easing.ease),
-              useNativeDriver: true,
-            }),
-          ]).start();
-        }
-        await new Promise((res) => setTimeout(res, INHALE_MS));
 
-        setPhase('Breathe Out');
-        pulse(hapticsEnabled);
+    const runCycle = async () => {
+      // Small delay to ensure Lottie is ready
+      await new Promise((r) => setTimeout(r, 100));
+      if (!active) return;
+
+      while (active) {
+        // --- INHALE ---
+        if (hapticsEnabled) pulse(true);
         if (!reduceMotion) {
-          Animated.parallel([
-            Animated.timing(circle, {
-              toValue: 0.92,
-              duration: EXHALE_MS,
-              easing: Easing.inOut(Easing.ease),
-              useNativeDriver: true,
-            }),
-            Animated.timing(secondary, {
-              toValue: 0,
-              duration: EXHALE_MS,
-              easing: Easing.in(Easing.ease),
-              useNativeDriver: true,
-            }),
-          ]).start();
+          setSpeed(inhaleSpeed);
+          lottieRef.current?.play(0, 79);
         }
-        await new Promise((res) => setTimeout(res, EXHALE_MS));
+
+        // Countdown for Inhale
+        for (let i = 1; i <= INHALE_SEC; i++) {
+          if (!active) break;
+          setCountdown(i);
+          await new Promise((r) => setTimeout(r, 1000));
+        }
+
+        if (!active) break;
+
+        // --- EXHALE ---
+        if (hapticsEnabled) pulse(true);
+        if (!reduceMotion) {
+          setSpeed(exhaleSpeed);
+          lottieRef.current?.play(79, 150);
+        }
+
+        // Countdown for Exhale
+        for (let i = 1; i <= EXHALE_SEC; i++) {
+          if (!active) break;
+          setCountdown(i);
+          await new Promise((r) => setTimeout(r, 1000));
+        }
       }
     };
-    run();
+
+    runCycle();
+
     return () => {
       active = false;
     };
-  }, [circle, secondary, reduceMotion, hapticsEnabled]);
+  }, [exhaleSpeed, hapticsEnabled, inhaleSpeed, reduceMotion]);
 
-  const ringScale = secondary.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0.9, 1.2],
-  });
-
-  const ringOpacity = secondary.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0.08, 0.25],
-  });
+  // Color filters to theme the Lottie animation
+  const colorFilters = React.useMemo(() => {
+    return [
+      // Theme the text "Breathe in" / "Breathe out"
+      {
+        keypath: "Breathe in.**.Fill 1",
+        color: colors.text,
+      },
+      {
+        keypath: "Breathe out.**.Fill 1",
+        color: colors.text,
+      },
+      // Theme the blue shapes
+      {
+        keypath: "Shape Layer - SVG.**.Fill 1",
+        color: accent,
+      },
+      {
+        keypath: "Shape Layer - SVG 1.**.Fill 1",
+        color: accent,
+      },
+      {
+        keypath: "Shape Layer - SVG 2.**.Fill 1",
+        color: accent,
+      },
+    ];
+  }, [colors.text, accent]);
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.bg + 'D8' }]}>
-      <Text style={[styles.title, { color: colors.text }]}>Breathing pause</Text>
-      {!reduceMotion && (
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            styles.ring,
-            {
-              backgroundColor: accent,
-              opacity: ringOpacity,
-              transform: [{ scale: ringScale }],
-            },
-          ]}
-        />
-      )}
-      <Animated.View
-        style={[
-          styles.circle,
-          {
-            backgroundColor: accent,
-            transform: reduceMotion ? undefined : [{ scale: circle }],
-            borderColor: colors.border,
-          },
-        ]}
-      >
-        <Text style={[styles.phase, { color: colors.bg }]}>{phase}</Text>
-        <Text style={[styles.caption, { color: colors.bg + 'CC' }]}>Inhale {INHALE_MS / 1000}s · Exhale {EXHALE_MS / 1000}s</Text>
-      </Animated.View>
-      {reduceMotion && <Text style={{ color: colors.muted, marginTop: 12 }}>Follow the text cues</Text>}
+    <View style={[styles.container, { backgroundColor: colors.bg + 'F2' }]}>
+      <View style={styles.animContainer}>
+        {!reduceMotion ? (
+          <LottieView
+            ref={lottieRef}
+            source={require('../../../../assets/Breathe.json')}
+            style={styles.lottie}
+            speed={speed}
+            colorFilters={colorFilters}
+            autoPlay={false}
+            loop={false}
+          />
+        ) : (
+          <Text style={[styles.staticText, { color: colors.text }]}>Breathe...</Text>
+        )}
+      </View>
+
+      <Text style={[styles.count, { color: colors.text }]}>{countdown}</Text>
+      
+      <Text style={[styles.caption, { color: colors.muted }]}>
+        Follow the animation
+      </Text>
     </View>
   );
 }
@@ -121,36 +139,33 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
+    zIndex: 50,
   },
-  title: {
-    fontSize: 18,
-    fontWeight: '700',
-    marginBottom: 12,
-  },
-  circle: {
-    width: 240,
-    height: 240,
-    borderRadius: 120,
+  animContainer: {
+    width: 300,
+    height: 400,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    shadowColor: '#000',
-    shadowOpacity: 0.12,
-    shadowRadius: 12,
   },
-  ring: {
-    position: 'absolute',
-    width: 280,
-    height: 280,
-    borderRadius: 140,
+  lottie: {
+    width: '100%',
+    height: '100%',
   },
-  phase: {
-    fontSize: 22,
-    fontWeight: '800',
+  staticText: {
+    fontSize: 32,
+    fontWeight: '700',
+  },
+  count: {
+    marginTop: -40, // Pull up to overlap slightly or sit just below
+    fontSize: 48,
+    fontWeight: '300',
+    fontVariant: ['tabular-nums'],
+    zIndex: 60,
   },
   caption: {
-    marginTop: 6,
-    fontSize: 14,
+    marginTop: 24,
+    fontSize: 16,
+    fontWeight: '500',
+    opacity: 0.8,
   },
 });
-

@@ -1,24 +1,30 @@
 import * as React from 'react';
 import { useEffect, useMemo, useState } from 'react';
-import { LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
+import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useCountingGame } from './useCountingGame';
 import { NumberCircle } from './components/NumberCircle';
 import { BreathingInterlude } from './components/BreathingInterlude';
-import { ThemeColors } from '../../types';
+import { Settings, ThemeColors } from '../../types';
 import { Button } from '../../components/Button';
 import { pulse } from '../../services/haptics';
+import { SettingsModal } from '../../components/SettingsModal';
+import { DecorativeDots } from '../../components/DecorativeDots';
 
 type Props = {
   colors: ThemeColors;
   palette: readonly string[];
-  hapticsEnabled: boolean;
-  reduceMotion: boolean;
+  settings: Settings;
+  setSettings: (next: Settings | ((prev: Settings) => Settings)) => void;
+  hydrated: boolean;
 };
 
-export function CountingScreen({ colors, palette, hapticsEnabled, reduceMotion }: Props) {
+export function CountingScreen({ colors, palette, settings, setSettings, hydrated }: Props) {
   const [fieldSize, setFieldSize] = useState<{ width: number; height: number } | null>(null);
   const { items, status, progress, start, handleTap } = useCountingGame(fieldSize ?? undefined);
   const [errorId, setErrorId] = useState<number | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const hapticsEnabled = settings.haptics;
+  const reduceMotion = settings.reduceMotion;
 
   useEffect(() => {
     if (fieldSize && status === 'intro') {
@@ -61,9 +67,19 @@ export function CountingScreen({ colors, palette, hapticsEnabled, reduceMotion }
       <View style={styles.header}>
         <View style={styles.headerRow}>
           <Text style={[styles.title, { color: colors.text }]}>Counting Calm</Text>
-          <Text style={[styles.roundText, { color: colors.muted }]}>
-            Round {progress.round}/{progress.totalRounds}
-          </Text>
+          <View style={styles.headerActions}>
+            <Text style={[styles.roundText, { color: colors.muted }]}>
+              Round {progress.round}/{progress.totalRounds}
+            </Text>
+            <Pressable
+              onPress={() => setSettingsOpen(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Open settings"
+              style={({ pressed }) => [styles.settingsButton, { borderColor: colors.border, opacity: pressed ? 0.7 : 1 }]}
+            >
+              <Text style={{ color: colors.text, fontWeight: '600' }}>Settings</Text>
+            </Pressable>
+          </View>
         </View>
         <Text style={[styles.instruction, { color: colors.text }]}>{instructionLabel}</Text>
         <View style={[styles.progressTrack, { backgroundColor: colors.border }]}>
@@ -106,6 +122,7 @@ export function CountingScreen({ colors, palette, hapticsEnabled, reduceMotion }
         )}
         {status === 'intro' && (
           <View style={[styles.overlayCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <DecorativeDots colors={colors} palette={palette} reduceMotion={reduceMotion} style={styles.cardDots} />
             <Text style={[styles.overlayTitle, { color: colors.text }]}>Tap the sequence in order</Text>
             <Text style={[styles.overlayBody, { color: colors.muted }]}>
               Rounds can switch between numbers, letters, evens, and odds.
@@ -116,6 +133,7 @@ export function CountingScreen({ colors, palette, hapticsEnabled, reduceMotion }
       </View>
       {status === 'done' && (
         <View style={styles.doneOverlay}>
+          <DecorativeDots colors={colors} palette={palette} reduceMotion={reduceMotion} style={styles.dotsOverlay} />
           <View style={[styles.doneBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.doneTitle, { color: colors.text }]}>Hope you feel better</Text>
             <Text style={{ color: colors.muted }}>You finished all rounds. Want to go again?</Text>
@@ -126,6 +144,14 @@ export function CountingScreen({ colors, palette, hapticsEnabled, reduceMotion }
       {status === 'interlude' && (
         <BreathingInterlude colors={colors} palette={palette} reduceMotion={reduceMotion} hapticsEnabled={hapticsEnabled} />
       )}
+      <SettingsModal
+        visible={settingsOpen}
+        colors={colors}
+        settings={settings}
+        setSettings={setSettings}
+        hydrated={hydrated}
+        onClose={() => setSettingsOpen(false)}
+      />
     </View>
   );
 }
@@ -143,6 +169,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 4,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   title: {
     fontSize: 24,
@@ -167,6 +198,12 @@ const styles = StyleSheet.create({
   },
   progressFill: {
     height: '100%',
+  },
+  settingsButton: {
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
   },
   field: {
     flex: 1,
@@ -194,6 +231,9 @@ const styles = StyleSheet.create({
     padding: 24,
     zIndex: 100,
   },
+  dotsOverlay: {
+    opacity: 0.5,
+  },
   doneTitle: {
     fontSize: 22,
     fontWeight: '700',
@@ -214,6 +254,10 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.06,
     shadowRadius: 10,
     gap: 10,
+  },
+  cardDots: {
+    ...StyleSheet.absoluteFillObject,
+    opacity: 0.4,
   },
   overlayTitle: {
     fontSize: 18,

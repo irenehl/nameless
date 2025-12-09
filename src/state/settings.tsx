@@ -10,8 +10,7 @@ type SettingsContextValue = {
 
 const defaultSettings: Settings = {
   theme: 'system',
-  pastel: true,
-  colorBlindSafe: true,
+  palette: 'pastel',
   mute: true,
   haptics: false,
   sound: false,

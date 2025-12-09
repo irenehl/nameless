@@ -6,9 +6,9 @@ import { useColors, palettes } from './src/theme';
 import { CountingScreen } from './src/features/counting/CountingScreen';
 
 function AppShell() {
-  const { settings } = useSettings();
+  const { settings, setSettings, hydrated } = useSettings();
   const { colors, themeKey } = useColors(settings);
-  const palette = settings.colorBlindSafe ? palettes.colorBlindSafe : palettes.pastel;
+  const palette = palettes[settings.palette] || palettes.pastel;
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]}>
@@ -17,8 +17,9 @@ function AppShell() {
         <CountingScreen
           colors={colors}
           palette={palette}
-          hapticsEnabled={settings.haptics}
-          reduceMotion={settings.reduceMotion}
+          settings={settings}
+          setSettings={setSettings}
+          hydrated={hydrated}
         />
       </View>
     </SafeAreaView>
