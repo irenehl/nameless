@@ -12,14 +12,18 @@ type Props = {
 };
 
 const INHALE_SEC = 4;
-const EXHALE_SEC = 6;
+const HOLD_SEC = 4;
+const EXHALE_SEC = 4;
 // Lottie animation details
 const ANIM_FPS = 30;
 const INHALE_FRAMES = 79;
 const EXHALE_FRAMES = 150 - 79; // 71 frames
 
+type Phase = 'inhale' | 'hold' | 'exhale';
+
 export function BreathingInterlude({ colors, palette, reduceMotion, hapticsEnabled }: Props) {
   const [countdown, setCountdown] = React.useState(INHALE_SEC);
+  const [phase, setPhase] = React.useState<Phase>('inhale');
   const lottieRef = React.useRef<LottieView>(null);
   const [speed, setSpeed] = React.useState(1);
 
@@ -40,6 +44,7 @@ export function BreathingInterlude({ colors, palette, reduceMotion, hapticsEnabl
 
       while (active) {
         // --- INHALE ---
+        setPhase('inhale');
         if (hapticsEnabled) pulse(true);
         if (!reduceMotion) {
           setSpeed(inhaleSpeed);
@@ -55,7 +60,25 @@ export function BreathingInterlude({ colors, palette, reduceMotion, hapticsEnabl
 
         if (!active) break;
 
+        // --- HOLD ---
+        setPhase('hold');
+        if (hapticsEnabled) pulse(true);
+        // Freeze animation at frame 79 (fully expanded)
+        if (!reduceMotion) {
+          lottieRef.current?.pause();
+        }
+
+        // Countdown for Hold
+        for (let i = 1; i <= HOLD_SEC; i++) {
+          if (!active) break;
+          setCountdown(i);
+          await new Promise((r) => setTimeout(r, 1000));
+        }
+
+        if (!active) break;
+
         // --- EXHALE ---
+        setPhase('exhale');
         if (hapticsEnabled) pulse(true);
         if (!reduceMotion) {
           setSpeed(exhaleSpeed);
@@ -126,6 +149,10 @@ export function BreathingInterlude({ colors, palette, reduceMotion, hapticsEnabl
 
       <Text style={[styles.count, { color: colors.text }]}>{countdown}</Text>
       
+      <Text style={[styles.phaseLabel, { color: colors.text }]}>
+        {phase === 'inhale' ? 'Breathe In' : phase === 'hold' ? 'Hold' : 'Breathe Out'}
+      </Text>
+      
       <Text style={[styles.caption, { color: colors.muted }]}>
         Follow the animation
       </Text>
@@ -162,8 +189,13 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
     zIndex: 60,
   },
+  phaseLabel: {
+    marginTop: 8,
+    fontSize: 20,
+    fontWeight: '600',
+  },
   caption: {
-    marginTop: 24,
+    marginTop: 16,
     fontSize: 16,
     fontWeight: '500',
     opacity: 0.8,

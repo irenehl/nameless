@@ -45,3 +45,19 @@ export type BreathingStep = {
   label: 'Inhale' | 'Hold' | 'Exhale';
   duration: number;
 };
+
+export type ConnectDot = {
+  id: number;
+  x: number; // normalized 0..1
+  y: number; // normalized 0..1
+  label: string;
+};
+
+export type ConnectPattern = {
+  id: string;
+  name: string;
+  description: string;
+  dots: ConnectDot[];
+};
+
+export type ConnectStatus = 'intro' | 'drawing' | 'pause' | 'interlude' | 'done';

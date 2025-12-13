@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useEffect, useMemo, useState } from 'react';
-import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
+import { LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
 import { useCountingGame } from './useCountingGame';
 import { NumberCircle } from './components/NumberCircle';
 import { BreathingInterlude } from './components/BreathingInterlude';
@@ -9,6 +9,7 @@ import { Button } from '../../components/Button';
 import { pulse } from '../../services/haptics';
 import { SettingsModal } from '../../components/SettingsModal';
 import { DecorativeDots } from '../../components/DecorativeDots';
+import { GameHeader } from '../../components/GameHeader';
 
 type Props = {
   colors: ThemeColors;
@@ -16,9 +17,10 @@ type Props = {
   settings: Settings;
   setSettings: (next: Settings | ((prev: Settings) => Settings)) => void;
   hydrated: boolean;
+  onNavigateHome?: () => void;
 };
 
-export function CountingScreen({ colors, palette, settings, setSettings, hydrated }: Props) {
+export function CountingScreen({ colors, palette, settings, setSettings, hydrated, onNavigateHome }: Props) {
   const [fieldSize, setFieldSize] = useState<{ width: number; height: number } | null>(null);
   const { items, status, progress, start, handleTap } = useCountingGame(fieldSize ?? undefined);
   const [errorId, setErrorId] = useState<number | null>(null);
@@ -65,23 +67,18 @@ export function CountingScreen({ colors, palette, settings, setSettings, hydrate
   return (
     <View style={[styles.container, { backgroundColor: bg }]}>
       <View style={styles.header}>
-        <View style={styles.headerRow}>
-          <Text style={[styles.title, { color: colors.text }]}>Counting Calm</Text>
-          <View style={styles.headerActions}>
+        <GameHeader
+          colors={colors}
+          title="Counting Calm"
+          subtitle={instructionLabel}
+          onBack={onNavigateHome}
+          onSettings={() => setSettingsOpen(true)}
+          rightSlot={
             <Text style={[styles.roundText, { color: colors.muted }]}>
               Round {progress.round}/{progress.totalRounds}
             </Text>
-            <Pressable
-              onPress={() => setSettingsOpen(true)}
-              accessibilityRole="button"
-              accessibilityLabel="Open settings"
-              style={({ pressed }) => [styles.settingsButton, { borderColor: colors.border, opacity: pressed ? 0.7 : 1 }]}
-            >
-              <Text style={{ color: colors.text, fontWeight: '600' }}>Settings</Text>
-            </Pressable>
-          </View>
-        </View>
-        <Text style={[styles.instruction, { color: colors.text }]}>{instructionLabel}</Text>
+          }
+        />
         <View style={[styles.progressTrack, { backgroundColor: colors.border }]}>
           <View
             style={[

@@ -11,7 +11,7 @@
       "**/*"
     ],
     "splash": {
-      "image": "./assets/splash-icon.png",
+      "image": "./assets/mindfulness.png",
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
