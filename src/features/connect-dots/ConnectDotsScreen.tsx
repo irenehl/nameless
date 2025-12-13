@@ -7,6 +7,7 @@ import { ProgressDots } from '../../components/ProgressDots';
 import { SettingsModal } from '../../components/SettingsModal';
 import { pulse } from '../../services/haptics';
 import { BreathingInterlude } from '../counting/components/BreathingInterlude';
+import { WaveTransition } from '../../components/WaveTransition';
 import { Dot, DOT_RADIUS } from './components/Dot';
 import { DotCanvas } from './components/DotCanvas';
 import { PatternPreview } from './components/PatternPreview';
@@ -25,7 +26,7 @@ type Props = {
 type FieldSize = { width: number; height: number };
 
 export function ConnectDotsScreen({ colors, palette, settings, setSettings, hydrated, onNavigateHome }: Props) {
-  const { pattern, status, progress, connections, start, restartAll, handleConnection, nextPattern } = useConnectDots();
+  const { pattern, status, progress, connections, start, restartAll, handleConnection, continueFromInterlude } = useConnectDots();
   const [fieldSize, setFieldSize] = useState<FieldSize | null>(null);
   const [fieldOrigin, setFieldOrigin] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
   const [activeLine, setActiveLine] = useState<{ from: { x: number; y: number }; to: { x: number; y: number } } | null>(null);
@@ -241,10 +242,8 @@ export function ConnectDotsScreen({ colors, palette, settings, setSettings, hydr
         )}
 
         {status === 'pause' && (
-          <View style={[styles.overlayCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Text style={[styles.overlayTitle, { color: colors.text }]}>Pattern complete</Text>
-            <Text style={[styles.overlayBody, { color: colors.muted }]}>Ready for the next shape?</Text>
-            <Button title="Next pattern" onPress={nextPattern} colors={colors} />
+          <View style={[styles.transitionOverlay, { backgroundColor: colors.bg + 'E6' }]}>
+            <WaveTransition colors={colors} />
           </View>
         )}
 
@@ -257,7 +256,13 @@ export function ConnectDotsScreen({ colors, palette, settings, setSettings, hydr
         )}
 
         {status === 'interlude' && (
-          <BreathingInterlude colors={colors} palette={palette} reduceMotion={reduceMotion} hapticsEnabled={hapticsEnabled} />
+          <BreathingInterlude
+            colors={colors}
+            palette={palette}
+            reduceMotion={reduceMotion}
+            hapticsEnabled={hapticsEnabled}
+            onComplete={continueFromInterlude}
+          />
         )}
       </View>
 
@@ -355,6 +360,20 @@ const styles = StyleSheet.create({
   },
   footer: {
     paddingVertical: 12,
+  },
+  transitionOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 40,
+  },
+  transitionText: {
+    fontSize: 28,
+    fontWeight: '600',
+    marginBottom: 8,
+  },
+  transitionSubtext: {
+    fontSize: 16,
   },
 });
 

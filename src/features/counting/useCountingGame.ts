@@ -197,11 +197,6 @@ export function useCountingGame(bounds?: Bounds) {
       setStatus('interlude');
       setSegmentCount(0);
       setRoundIndex(next);
-      setTimeout(() => {
-        setItems(spawnItems(rounds[next], nextType, effectiveBounds));
-        setExpected(1);
-        setStatus('playing');
-      }, 6000);
     } else {
       setSegmentCount(nextSegment);
       setRoundIndex(next);
@@ -210,6 +205,14 @@ export function useCountingGame(bounds?: Bounds) {
       setStatus('playing');
     }
   }, [roundIndex, roundTypes, segmentCount, totalRounds]);
+
+  const continueFromInterlude = useCallback(() => {
+    const effectiveBounds = boundsRef.current ?? Dimensions.get('window');
+    const nextType = roundTypes[roundIndex] ?? 'numbers';
+    setItems(spawnItems(rounds[roundIndex], nextType, effectiveBounds));
+    setExpected(1);
+    setStatus('playing');
+  }, [roundIndex, roundTypes]);
 
   const handleTap = useCallback(
     (id: number, label: string) => {
@@ -223,7 +226,7 @@ export function useCountingGame(bounds?: Bounds) {
       const nextExpected = expected + 1;
       if (nextExpected > items.length) {
         setStatus('pause');
-        setTimeout(() => nextRound(), 1200);
+        setTimeout(() => nextRound(), 3000);
         setExpected(1);
         return { correct: true, completed: true };
       }
@@ -251,6 +254,7 @@ export function useCountingGame(bounds?: Bounds) {
     progress,
     start,
     handleTap,
+    continueFromInterlude,
   };
 }
 

@@ -11,6 +11,8 @@ type Progress = {
   totalDots: number;
 };
 
+const PAUSE_DURATION = 3000; // Calm transition time between patterns
+
 export function useConnectDots() {
   const [sessionPatterns, setSessionPatterns] = useState<ConnectPattern[]>(() => getRandomPatterns(PATTERNS_PER_SESSION));
   const [patternIndex, setPatternIndex] = useState(0);
@@ -19,6 +21,7 @@ export function useConnectDots() {
   const [completed, setCompleted] = useState<Connection[]>([]);
   const [segmentCount, setSegmentCount] = useState(0);
   const interludeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pauseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const currentPattern = useMemo<ConnectPattern>(() => sessionPatterns[patternIndex], [sessionPatterns, patternIndex]);
   const totalPatterns = sessionPatterns.length;
@@ -26,6 +29,7 @@ export function useConnectDots() {
   useEffect(() => {
     return () => {
       if (interludeTimer.current) clearTimeout(interludeTimer.current);
+      if (pauseTimer.current) clearTimeout(pauseTimer.current);
     };
   }, []);
 
@@ -45,6 +49,27 @@ export function useConnectDots() {
     setCompleted([]);
   }, []);
 
+  const advanceToNextPattern = useCallback(() => {
+    const nextIndex = patternIndex + 1;
+    if (nextIndex >= totalPatterns) {
+      setStatus('done');
+      return;
+    }
+
+    const nextSegment = segmentCount + 1;
+    setPatternIndex(nextIndex);
+    setCompleted([]);
+    setStep(1);
+
+    if (nextSegment >= 3) {
+      setSegmentCount(0);
+      setStatus('interlude');
+    } else {
+      setSegmentCount(nextSegment);
+      setStatus('drawing');
+    }
+  }, [patternIndex, segmentCount, totalPatterns]);
+
   const handleConnection = useCallback(
     (fromId: number, toId: number) => {
       if (status !== 'drawing') return { correct: false, completed: false };
@@ -59,44 +84,23 @@ export function useConnectDots() {
       if (expectedEnd >= currentPattern.dots.length) {
         setStep(expectedEnd);
         setStatus('pause');
+        // Auto-transition to next pattern after a calm pause
+        if (pauseTimer.current) clearTimeout(pauseTimer.current);
+        pauseTimer.current = setTimeout(() => {
+          advanceToNextPattern();
+        }, PAUSE_DURATION);
         return { correct: true, completed: true };
       }
 
       setStep(expectedEnd);
       return { correct: true, completed: false };
     },
-    [currentPattern.dots.length, status, step]
+    [advanceToNextPattern, currentPattern.dots.length, status, step]
   );
 
-  const scheduleInterlude = useCallback(() => {
-    setStatus('interlude');
-    if (interludeTimer.current) clearTimeout(interludeTimer.current);
-    // 4s inhale + 4s hold + 4s exhale = 12s per cycle, allow one full cycle
-    interludeTimer.current = setTimeout(() => {
-      setStatus('drawing');
-    }, 13000);
+  const continueFromInterlude = useCallback(() => {
+    setStatus('drawing');
   }, []);
-
-  const nextPattern = useCallback(() => {
-    const nextIndex = patternIndex + 1;
-    if (nextIndex >= totalPatterns) {
-      setStatus('done');
-      return;
-    }
-
-    const nextSegment = segmentCount + 1;
-    setPatternIndex(nextIndex);
-    setCompleted([]);
-    setStep(1);
-
-    if (nextSegment >= 3) {
-      setSegmentCount(0);
-      scheduleInterlude();
-    } else {
-      setSegmentCount(nextSegment);
-      setStatus('drawing');
-    }
-  }, [patternIndex, scheduleInterlude, segmentCount, totalPatterns]);
 
   const progress = useMemo<Progress>(
     () => ({
@@ -116,7 +120,7 @@ export function useConnectDots() {
     start,
     restartAll,
     handleConnection,
-    nextPattern,
+    continueFromInterlude,
   };
 }
 

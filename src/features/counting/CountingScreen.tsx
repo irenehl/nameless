@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
 import { useCountingGame } from './useCountingGame';
 import { NumberCircle } from './components/NumberCircle';
+import { WaveTransition } from '../../components/WaveTransition';
 import { BreathingInterlude } from './components/BreathingInterlude';
 import { Settings, ThemeColors } from '../../types';
 import { Button } from '../../components/Button';
@@ -22,7 +23,7 @@ type Props = {
 
 export function CountingScreen({ colors, palette, settings, setSettings, hydrated, onNavigateHome }: Props) {
   const [fieldSize, setFieldSize] = useState<{ width: number; height: number } | null>(null);
-  const { items, status, progress, start, handleTap } = useCountingGame(fieldSize ?? undefined);
+  const { items, status, progress, start, handleTap, continueFromInterlude } = useCountingGame(fieldSize ?? undefined);
   const [errorId, setErrorId] = useState<number | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const hapticsEnabled = settings.haptics;
@@ -108,10 +109,13 @@ export function CountingScreen({ colors, palette, settings, setSettings, hydrate
         ))}
       </View>
 
+      {status === 'pause' && (
+        <View style={[styles.transitionOverlay, { backgroundColor: colors.bg + 'E6' }]}>
+          <WaveTransition colors={colors} />
+        </View>
+      )}
+
       <View style={styles.footer}>
-        {status === 'pause' && (
-          <Text style={{ color: colors.muted }}>Good. Short pause... breathe in, breathe out.</Text>
-        )}
         {status === 'playing' && (
           <Text style={{ color: colors.muted }}>
             Next: {progress.expected} / {progress.totalInRound}
@@ -139,7 +143,13 @@ export function CountingScreen({ colors, palette, settings, setSettings, hydrate
         </View>
       )}
       {status === 'interlude' && (
-        <BreathingInterlude colors={colors} palette={palette} reduceMotion={reduceMotion} hapticsEnabled={hapticsEnabled} />
+        <BreathingInterlude
+          colors={colors}
+          palette={palette}
+          reduceMotion={reduceMotion}
+          hapticsEnabled={hapticsEnabled}
+          onComplete={continueFromInterlude}
+        />
       )}
       <SettingsModal
         visible={settingsOpen}
@@ -282,6 +292,20 @@ const styles = StyleSheet.create({
   pulse: {
     letterSpacing: 4,
     fontWeight: '700',
+  },
+  transitionOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 40,
+  },
+  transitionText: {
+    fontSize: 28,
+    fontWeight: '600',
+    marginBottom: 8,
+  },
+  transitionSubtext: {
+    fontSize: 16,
   },
 });
 
