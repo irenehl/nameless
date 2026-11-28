@@ -1,6 +1,7 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Settings, ThemeColors } from '../types';
+import { useSettings } from '../state/settings';
+import { useAppTheme } from '../theme';
 import { ToggleRow } from './ToggleRow';
 import { ThemePicker } from './ThemePicker';
 import { PalettePicker } from './PalettePicker';
@@ -9,14 +10,13 @@ import { Button } from './Button';
 
 type Props = {
   visible: boolean;
-  colors: ThemeColors;
-  settings: Settings;
-  setSettings: (next: Settings | ((prev: Settings) => Settings)) => void;
-  hydrated: boolean;
   onClose: () => void;
 };
 
-export function SettingsModal({ visible, colors, settings, setSettings, hydrated, onClose }: Props) {
+export function SettingsModal({ visible, onClose }: Props) {
+  const { settings, setSettings, hydrated } = useSettings();
+  const { colors } = useAppTheme();
+
   return (
     <Modal visible={visible} colors={colors}>
       <View style={styles.header}>
@@ -54,18 +54,6 @@ export function SettingsModal({ visible, colors, settings, setSettings, hydrated
             value={settings.haptics}
             colors={colors}
             onToggle={() => setSettings((prev) => ({ ...prev, haptics: !prev.haptics }))}
-          />
-          <ToggleRow
-            label="Sound"
-            value={settings.sound}
-            colors={colors}
-            onToggle={() => setSettings((prev) => ({ ...prev, sound: !prev.sound }))}
-          />
-          <ToggleRow
-            label="Mute system sounds"
-            value={settings.mute}
-            colors={colors}
-            onToggle={() => setSettings((prev) => ({ ...prev, mute: !prev.mute }))}
           />
         </View>
       </ScrollView>

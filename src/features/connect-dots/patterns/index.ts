@@ -4,7 +4,7 @@ type Point = { x: number; y: number };
 
 // Minimum normalized distance between consecutive dots (roughly DOT_SIZE / typical field width)
 // DOT_SIZE is 52px, typical field width ~350px, so 52/350 ≈ 0.15
-const MIN_NORMALIZED_DISTANCE = 0.15;
+export const MIN_NORMALIZED_DISTANCE = 0.15;
 
 /**
  * Enforces minimum distance between consecutive dots by redistributing them
@@ -148,21 +148,6 @@ function flowerOfLife(petalCount: number, radius: number): ConnectDot[] {
   return enforceMinimumDistance(dots);
 }
 
-function diamondGrid(rows: number, cols: number): ConnectDot[] {
-  const dots: ConnectDot[] = [];
-  let id = 1;
-  const spacing = 0.12;
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const offsetX = (r % 2) * (spacing / 2);
-      const x = 0.25 + c * spacing + offsetX;
-      const y = 0.25 + r * spacing;
-      dots.push({ id: id++, x, y, label: String(id - 1) });
-    }
-  }
-  return dots;
-}
-
 function hexStar(): ConnectDot[] {
   const dots: ConnectDot[] = [];
   const outerRadius = 0.42;
@@ -245,53 +230,6 @@ function infinityLoop(count: number): ConnectDot[] {
   return enforceMinimumDistance(rawDots);
 }
 
-// #region agent log
-const MIN_DOT_DISTANCE = 0.12; // Minimum normalized distance between consecutive dots
-function validateAndLogPatternSpacing(pattern: ConnectPattern): ConnectPattern {
-  const distances: { from: number; to: number; distance: number }[] = [];
-  let minDistance = Infinity;
-  let minPair = { from: 0, to: 0 };
-  
-  for (let i = 0; i < pattern.dots.length - 1; i++) {
-    const d1 = pattern.dots[i];
-    const d2 = pattern.dots[i + 1];
-    const dx = d2.x - d1.x;
-    const dy = d2.y - d1.y;
-    const dist = Math.sqrt(dx * dx + dy * dy);
-    distances.push({ from: d1.id, to: d2.id, distance: dist });
-    if (dist < minDistance) {
-      minDistance = dist;
-      minPair = { from: d1.id, to: d2.id };
-    }
-  }
-  
-  const tooClose = distances.filter(d => d.distance < MIN_DOT_DISTANCE);
-  
-  fetch('http://127.0.0.1:7243/ingest/41dbc72c-dac9-4e77-980f-104afee036ac', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      location: 'patterns/index.ts:validateAndLogPatternSpacing',
-      message: 'Pattern spacing analysis',
-      data: {
-        patternId: pattern.id,
-        patternName: pattern.name,
-        dotCount: pattern.dots.length,
-        minDistance: minDistance.toFixed(4),
-        minPair,
-        tooCloseCount: tooClose.length,
-        tooClosePairs: tooClose.map(p => `${p.from}->${p.to}: ${p.distance.toFixed(4)}`),
-        hasSpacingIssue: tooClose.length > 0
-      },
-      timestamp: Date.now(),
-      sessionId: 'debug-session',
-      hypothesisId: 'H1-H5'
-    })
-  }).catch(() => {});
-  
-  return pattern;
-}
-// #endregion
 
 export const connectPatterns: ConnectPattern[] = [
   // Original 4 patterns
@@ -420,10 +358,6 @@ export const connectPatterns: ConnectPattern[] = [
 
 export const PATTERNS_PER_SESSION = 10;
 
-// #region agent log
-/**
- * Fisher-Yates shuffle algorithm for unbiased randomization
- */
 function fisherYatesShuffle<T>(array: T[]): T[] {
   const result = [...array];
   for (let i = result.length - 1; i > 0; i--) {
@@ -434,32 +368,5 @@ function fisherYatesShuffle<T>(array: T[]): T[] {
 }
 
 export function getRandomPatterns(count: number = PATTERNS_PER_SESSION): ConnectPattern[] {
-  // Use Fisher-Yates for unbiased shuffle (NOT sort(() => Math.random() - 0.5) which is biased)
-  const shuffled = fisherYatesShuffle(connectPatterns);
-  const selected = shuffled.slice(0, Math.min(count, connectPatterns.length));
-  
-  // Log the selected patterns order for verification
-  fetch('http://127.0.0.1:7243/ingest/41dbc72c-dac9-4e77-980f-104afee036ac', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      location: 'patterns/index.ts:getRandomPatterns',
-      message: 'Shuffled patterns order',
-      data: {
-        selectedPatterns: selected.map((p, i) => `${i + 1}. ${p.name} (${p.id})`),
-        totalPatterns: connectPatterns.length,
-        selectedCount: selected.length
-      },
-      timestamp: Date.now(),
-      sessionId: 'debug-session',
-      hypothesisId: 'shuffle-fix'
-    })
-  }).catch(() => {});
-  
-  // Validate and log all selected patterns spacing
-  selected.forEach(p => validateAndLogPatternSpacing(p));
-  
-  return selected;
+  return fisherYatesShuffle(connectPatterns).slice(0, Math.min(count, connectPatterns.length));
 }
-// #endregion
-

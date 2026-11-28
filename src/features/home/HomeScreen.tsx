@@ -3,20 +3,18 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../../components/Button';
 import { DecorativeDots } from '../../components/DecorativeDots';
 import { SettingsModal } from '../../components/SettingsModal';
-import { Settings, ThemeColors } from '../../types';
+import { useSettings } from '../../state/settings';
+import { useAppTheme } from '../../theme';
+import { games } from '../games';
 import { GameCard } from './GameCard';
 
 type Props = {
-  colors: ThemeColors;
-  palette: readonly string[];
-  settings: Settings;
-  setSettings: (next: Settings | ((prev: Settings) => Settings)) => void;
-  hydrated: boolean;
-  onOpenCounting: () => void;
-  onOpenConnectDots: () => void;
+  onOpenGame: (id: string) => void;
 };
 
-export function HomeScreen({ colors, palette, settings, setSettings, hydrated, onOpenCounting, onOpenConnectDots }: Props) {
+export function HomeScreen({ onOpenGame }: Props) {
+  const { settings } = useSettings();
+  const { colors, palette } = useAppTheme();
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   return (
@@ -31,22 +29,17 @@ export function HomeScreen({ colors, palette, settings, setSettings, hydrated, o
         </View>
 
         <View style={styles.cardStack}>
-          <GameCard
-            title="Counting Calm"
-            description="Tap numbers, letters, evens, and odds in order. Gentle breathing pauses guide your tempo."
-            colors={colors}
-            palette={palette}
-            badge="Steady focus"
-            onPress={onOpenCounting}
-          />
-          <GameCard
-            title="Connect the Dots"
-            description="Drag lines between numbered dots to reveal geometric patterns and settle attention."
-            colors={colors}
-            palette={palette}
-            badge="New"
-            onPress={onOpenConnectDots}
-          />
+          {games.map((game) => (
+            <GameCard
+              key={game.id}
+              title={game.title}
+              description={game.description}
+              badge={game.badge}
+              colors={colors}
+              palette={palette}
+              onPress={() => onOpenGame(game.id)}
+            />
+          ))}
         </View>
 
         <View style={styles.actions}>
@@ -54,14 +47,7 @@ export function HomeScreen({ colors, palette, settings, setSettings, hydrated, o
         </View>
       </ScrollView>
 
-      <SettingsModal
-        visible={settingsOpen}
-        colors={colors}
-        settings={settings}
-        setSettings={setSettings}
-        hydrated={hydrated}
-        onClose={() => setSettingsOpen(false)}
-      />
+      <SettingsModal visible={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </View>
   );
 }

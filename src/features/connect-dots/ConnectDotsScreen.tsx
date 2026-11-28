@@ -6,26 +6,21 @@ import { GameHeader } from '../../components/GameHeader';
 import { ProgressDots } from '../../components/ProgressDots';
 import { SettingsModal } from '../../components/SettingsModal';
 import { pulse } from '../../services/haptics';
-import { BreathingInterlude } from '../counting/components/BreathingInterlude';
+import { BreathingInterlude } from '../../components/BreathingInterlude';
+import { useSettings } from '../../state/settings';
+import { useAppTheme } from '../../theme';
+import type { GameScreenProps } from '../games';
 import { WaveTransition } from '../../components/WaveTransition';
 import { Dot, DOT_RADIUS } from './components/Dot';
 import { DotCanvas } from './components/DotCanvas';
 import { PatternPreview } from './components/PatternPreview';
 import { useConnectDots } from './useConnectDots';
-import { Settings, ThemeColors } from '../../types';
-
-type Props = {
-  colors: ThemeColors;
-  palette: readonly string[];
-  settings: Settings;
-  setSettings: (next: Settings | ((prev: Settings) => Settings)) => void;
-  hydrated: boolean;
-  onNavigateHome?: () => void;
-};
 
 type FieldSize = { width: number; height: number };
 
-export function ConnectDotsScreen({ colors, palette, settings, setSettings, hydrated, onNavigateHome }: Props) {
+export function ConnectDotsScreen({ onExit }: GameScreenProps) {
+  const { settings } = useSettings();
+  const { colors, palette } = useAppTheme();
   const { pattern, status, progress, connections, start, restartAll, handleConnection, continueFromInterlude } = useConnectDots();
   const [fieldSize, setFieldSize] = useState<FieldSize | null>(null);
   const [fieldOrigin, setFieldOrigin] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
@@ -147,7 +142,7 @@ export function ConnectDotsScreen({ colors, palette, settings, setSettings, hydr
           setDragStartId(null);
         },
       }),
-    [dragStartId, findExpectedDot, handleConnection, hapticsEnabled, isDrawing, layoutDots, progress.step, startDot]
+    [dragStartId, fieldOrigin, findExpectedDot, handleConnection, hapticsEnabled, isDrawing, layoutDots, progress.step, startDot]
   );
 
   const handleLayout = ({ nativeEvent }: LayoutChangeEvent) => {
@@ -163,11 +158,6 @@ export function ConnectDotsScreen({ colors, palette, settings, setSettings, hydr
     });
   };
 
-  useEffect(() => {
-    if (!layoutDots.length) return;
-    const first = layoutDots[0];
-  }, [fieldSize?.height, fieldSize?.width, layoutDots]);
-
   const subtitle = isDrawing ? 'Drag from number to number and breathe with the lines.' : 'Take a breath, then connect the next pattern.';
 
   return (
@@ -176,7 +166,7 @@ export function ConnectDotsScreen({ colors, palette, settings, setSettings, hydr
         colors={colors}
         title="Connect the Dots"
         subtitle={subtitle}
-        onBack={onNavigateHome}
+        onBack={onExit}
         onSettings={() => setSettingsOpen(true)}
         rightSlot={
           <View style={styles.headerRight}>
@@ -243,7 +233,7 @@ export function ConnectDotsScreen({ colors, palette, settings, setSettings, hydr
 
         {status === 'pause' && (
           <View style={[styles.transitionOverlay, { backgroundColor: colors.bg + 'E6' }]}>
-            <WaveTransition colors={colors} />
+            <WaveTransition colors={colors} palette={palette} />
           </View>
         )}
 
@@ -272,14 +262,7 @@ export function ConnectDotsScreen({ colors, palette, settings, setSettings, hydr
         </Text>
       </View>
 
-      <SettingsModal
-        visible={settingsOpen}
-        colors={colors}
-        settings={settings}
-        setSettings={setSettings}
-        hydrated={hydrated}
-        onClose={() => setSettingsOpen(false)}
-      />
+      <SettingsModal visible={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </View>
   );
 }

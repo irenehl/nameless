@@ -1,13 +1,14 @@
 import React, { useEffect } from 'react';
-import { StyleSheet, View, Animated, Easing, useWindowDimensions } from 'react-native';
-import Svg, { Path, Defs, LinearGradient, Stop } from 'react-native-svg';
+import { StyleSheet, Animated, Easing, useWindowDimensions } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import { ThemeColors } from '../types';
 
 type Props = {
   colors: ThemeColors;
+  palette: readonly string[];
 };
 
-export function WaveTransition({ colors }: Props) {
+export function WaveTransition({ colors, palette }: Props) {
   const { width, height } = useWindowDimensions();
   const animatedValue1 = React.useRef(new Animated.Value(0)).current;
   const animatedValue2 = React.useRef(new Animated.Value(0)).current;
@@ -34,12 +35,15 @@ export function WaveTransition({ colors }: Props) {
       );
     };
 
-    Animated.parallel([
+    const waves = Animated.parallel([
       createAnimation(animatedValue1, 12000),
       createAnimation(animatedValue2, 15000),
       createAnimation(animatedValue3, 18000),
-    ]).start();
-  }, []);
+    ]);
+    waves.start();
+
+    return () => waves.stop();
+  }, [animatedValue1, animatedValue2, animatedValue3, fadeAnim]);
 
   const translateX1 = animatedValue1.interpolate({
     inputRange: [0, 1],
@@ -58,7 +62,6 @@ export function WaveTransition({ colors }: Props) {
 
   // Base height for the waves (how high up the screen they go)
   const baseH = height * 0.4; // Start at 40% down (covering bottom 60%)
-  const waveAmp = 60; // Amplitude of the waves
 
   // Construct looping paths
   // We draw 3 cycles of the wave to allow for smooth scrolling
@@ -104,7 +107,7 @@ export function WaveTransition({ colors }: Props) {
       {/* Wave 1 (Back) */}
       <Animated.View style={[styles.waveLayer, { transform: [{ translateX: translateX1 }] }]}>
         <Svg width={width * 3} height={height} viewBox={`0 0 ${width * 3} ${height}`}>
-           <Path d={path1} fill={colors.primary} opacity={0.15} />
+           <Path d={path1} fill={palette[0] ?? colors.accent} opacity={0.15} />
         </Svg>
       </Animated.View>
 

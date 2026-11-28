@@ -20,7 +20,6 @@ export function useConnectDots() {
   const [step, setStep] = useState(1);
   const [completed, setCompleted] = useState<Connection[]>([]);
   const [segmentCount, setSegmentCount] = useState(0);
-  const interludeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pauseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const currentPattern = useMemo<ConnectPattern>(() => sessionPatterns[patternIndex], [sessionPatterns, patternIndex]);
@@ -28,7 +27,6 @@ export function useConnectDots() {
 
   useEffect(() => {
     return () => {
-      if (interludeTimer.current) clearTimeout(interludeTimer.current);
       if (pauseTimer.current) clearTimeout(pauseTimer.current);
     };
   }, []);
@@ -40,7 +38,7 @@ export function useConnectDots() {
   }, []);
 
   const restartAll = useCallback(() => {
-    if (interludeTimer.current) clearTimeout(interludeTimer.current);
+    if (pauseTimer.current) clearTimeout(pauseTimer.current);
     setSessionPatterns(getRandomPatterns(PATTERNS_PER_SESSION));
     setPatternIndex(0);
     setSegmentCount(0);

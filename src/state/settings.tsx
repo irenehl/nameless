@@ -8,15 +8,11 @@ type SettingsContextValue = {
   hydrated: boolean;
 };
 
-const defaultSettings: Settings = {
+export const defaultSettings: Settings = {
   theme: 'system',
   palette: 'pastel',
-  mute: true,
   haptics: false,
-  sound: false,
   reduceMotion: false,
-  moodPromptEnabled: false,
-  crisisDefault: 'breathing',
 };
 
 const SettingsContext = createContext<SettingsContextValue>({
@@ -28,14 +24,7 @@ const SettingsContext = createContext<SettingsContextValue>({
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings, hydrated] = useAsyncStorageState<Settings>(storageKeys.settings, defaultSettings);
 
-  const value = useMemo<SettingsContextValue>(
-    () => ({
-      settings,
-      setSettings,
-      hydrated,
-    }),
-    [settings, setSettings, hydrated]
-  );
+  const value = useMemo<SettingsContextValue>(() => ({ settings, setSettings, hydrated }), [settings, setSettings, hydrated]);
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
 }
@@ -43,6 +32,3 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
 export function useSettings() {
   return useContext(SettingsContext);
 }
-
-export { defaultSettings };
-

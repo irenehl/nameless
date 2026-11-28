@@ -1,8 +1,8 @@
 import * as React from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import LottieView from 'lottie-react-native';
-import { ThemeColors } from '../../../types';
-import { pulse } from '../../../services/haptics';
+import { ThemeColors } from '../types';
+import { pulse } from '../services/haptics';
 
 type Props = {
   colors: ThemeColors;
@@ -186,7 +186,7 @@ export function BreathingInterlude({ colors, palette, reduceMotion, hapticsEnabl
           {!reduceMotion ? (
             <LottieView
               ref={lottieRef}
-              source={require('../../../../assets/Breathe.json')}
+              source={require('../../assets/Breathe.json')}
               style={styles.lottie}
               speed={speed}
               colorFilters={colorFilters}

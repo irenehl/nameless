@@ -4,24 +4,19 @@ import { LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
 import { useCountingGame } from './useCountingGame';
 import { NumberCircle } from './components/NumberCircle';
 import { WaveTransition } from '../../components/WaveTransition';
-import { BreathingInterlude } from './components/BreathingInterlude';
-import { Settings, ThemeColors } from '../../types';
+import { BreathingInterlude } from '../../components/BreathingInterlude';
+import { useSettings } from '../../state/settings';
+import { useAppTheme } from '../../theme';
+import type { GameScreenProps } from '../games';
 import { Button } from '../../components/Button';
 import { pulse } from '../../services/haptics';
 import { SettingsModal } from '../../components/SettingsModal';
 import { DecorativeDots } from '../../components/DecorativeDots';
 import { GameHeader } from '../../components/GameHeader';
 
-type Props = {
-  colors: ThemeColors;
-  palette: readonly string[];
-  settings: Settings;
-  setSettings: (next: Settings | ((prev: Settings) => Settings)) => void;
-  hydrated: boolean;
-  onNavigateHome?: () => void;
-};
-
-export function CountingScreen({ colors, palette, settings, setSettings, hydrated, onNavigateHome }: Props) {
+export function CountingScreen({ onExit }: GameScreenProps) {
+  const { settings } = useSettings();
+  const { colors, palette } = useAppTheme();
   const [fieldSize, setFieldSize] = useState<{ width: number; height: number } | null>(null);
   const { items, status, progress, start, handleTap, continueFromInterlude } = useCountingGame(fieldSize ?? undefined);
   const [errorId, setErrorId] = useState<number | null>(null);
@@ -72,7 +67,7 @@ export function CountingScreen({ colors, palette, settings, setSettings, hydrate
           colors={colors}
           title="Counting Calm"
           subtitle={instructionLabel}
-          onBack={onNavigateHome}
+          onBack={onExit}
           onSettings={() => setSettingsOpen(true)}
           rightSlot={
             <Text style={[styles.roundText, { color: colors.muted }]}>
@@ -111,7 +106,7 @@ export function CountingScreen({ colors, palette, settings, setSettings, hydrate
 
       {status === 'pause' && (
         <View style={[styles.transitionOverlay, { backgroundColor: colors.bg + 'E6' }]}>
-          <WaveTransition colors={colors} />
+          <WaveTransition colors={colors} palette={palette} />
         </View>
       )}
 
@@ -151,14 +146,7 @@ export function CountingScreen({ colors, palette, settings, setSettings, hydrate
           onComplete={continueFromInterlude}
         />
       )}
-      <SettingsModal
-        visible={settingsOpen}
-        colors={colors}
-        settings={settings}
-        setSettings={setSettings}
-        hydrated={hydrated}
-        onClose={() => setSettingsOpen(false)}
-      />
+      <SettingsModal visible={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </View>
   );
 }

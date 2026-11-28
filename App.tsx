@@ -1,78 +1,41 @@
 import React, { useState } from 'react';
-import { SafeAreaView, StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { SettingsProvider, useSettings } from './src/state/settings';
-import { useColors, palettes } from './src/theme';
-import { CountingScreen } from './src/features/counting/CountingScreen';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { SettingsProvider } from './src/state/settings';
+import { useAppTheme } from './src/theme';
 import { HomeScreen } from './src/features/home/HomeScreen';
-import { ConnectDotsScreen } from './src/features/connect-dots/ConnectDotsScreen';
-
-type Screen = 'home' | 'counting' | 'connect-dots';
+import { findGame } from './src/features/games';
 
 function AppShell() {
-  const { settings, setSettings, hydrated } = useSettings();
-  const { colors, themeKey } = useColors(settings);
-  const palette = palettes[settings.palette] || palettes.pastel;
-  const [screen, setScreen] = useState<Screen>('home');
-
-  const handleNavigate = (next: Screen) => setScreen(next);
-  const handleHome = () => setScreen('home');
+  const { colors, themeKey } = useAppTheme();
+  const [activeGameId, setActiveGameId] = useState<string | null>(null);
+  const activeGame = findGame(activeGameId);
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]}>
       <StatusBar style={themeKey === 'dark' ? 'light' : 'dark'} />
-      <View style={styles.flex1}>
-        {screen === 'home' && (
-          <HomeScreen
-            colors={colors}
-            palette={palette}
-            settings={settings}
-            setSettings={setSettings}
-            hydrated={hydrated}
-            onOpenCounting={() => handleNavigate('counting')}
-            onOpenConnectDots={() => handleNavigate('connect-dots')}
-          />
-        )}
-
-        {screen === 'counting' && (
-          <CountingScreen
-            colors={colors}
-            palette={palette}
-            settings={settings}
-            setSettings={setSettings}
-            hydrated={hydrated}
-            onNavigateHome={handleHome}
-          />
-        )}
-
-        {screen === 'connect-dots' && (
-          <ConnectDotsScreen
-            colors={colors}
-            palette={palette}
-            settings={settings}
-            setSettings={setSettings}
-            hydrated={hydrated}
-            onNavigateHome={handleHome}
-          />
-        )}
-      </View>
+      {activeGame ? (
+        <activeGame.Screen key={activeGame.id} onExit={() => setActiveGameId(null)} />
+      ) : (
+        <HomeScreen onOpenGame={setActiveGameId} />
+      )}
     </SafeAreaView>
   );
 }
 
 export default function App() {
   return (
-    <SettingsProvider>
-      <AppShell />
-    </SettingsProvider>
+    <SafeAreaProvider>
+      <SettingsProvider>
+        <AppShell />
+      </SettingsProvider>
+    </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
   safe: {
-    flex: 1,
-  },
-  flex1: {
     flex: 1,
   },
 });
